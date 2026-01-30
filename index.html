@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroGut Rehab - Caregiver Guide</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Markdown Parser -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Heebo', sans-serif; background-color: #f8fafc; color: #1e293b; }
+        
+        .tab-active { color: #2563eb; border-bottom: 2px solid #2563eb; font-weight: 700; background-color: #eff6ff; }
+        .tab-inactive { color: #64748b; font-weight: 500; }
+        .tab-inactive:hover { color: #1e293b; background-color: #f1f5f9; }
+        
+        /* Card Types */
+        .card-meds { border-right: 4px solid #ef4444; }
+        .card-food { border-right: 4px solid #22c55e; }
+        .card-iv { border-right: 4px solid #8b5cf6; } 
+        .card-action { border-right: 4px solid #f59e0b; }
+        .card-rest { border-right: 4px solid #64748b; background-color: #f1f5f9; }
+
+        .loader {
+            border: 2px solid #e2e8f0;
+            border-top: 2px solid #3b82f6;
+            border-radius: 50%;
+            width: 16px; height: 16px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen pb-24">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white text-xl shadow-lg shadow-blue-100">
+                    <i class="ph ph-first-aid-kit"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black text-slate-800 leading-none">NeuroGut</h1>
+                    <p class="text-[11px] text-slate-500 font-bold tracking-wide">מערכת ליווי לגמילה ביתית</p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="toggleSettings()" class="p-2 text-slate-400 hover:text-blue-700 transition"><i class="ph ph-gear text-2xl"></i></button>
+                <button onclick="showEmergency()" class="bg-red-50 text-red-600 px-4 py-1.5 rounded-full text-xs font-bold border border-red-100 hover:bg-red-100 transition flex items-center gap-1">
+                    <i class="ph ph-siren"></i> מצוקה
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="border-b border-slate-200 bg-white">
+            <nav class="flex max-w-3xl mx-auto overflow-x-auto no-scrollbar">
+                <button onclick="switchTab('guide')" id="nav-guide" class="tab-active flex-1 min-w-[80px] py-3 text-sm flex flex-col items-center gap-1 transition">
+                    <i class="ph ph-book-open-text text-xl"></i> מדריך
+                </button>
+                <button onclick="switchTab('schedule')" id="nav-schedule" class="tab-inactive flex-1 min-w-[80px] py-3 text-sm flex flex-col items-center gap-1 transition">
+                    <i class="ph ph-clock text-xl"></i> לו"ז
+                </button>
+                <button onclick="switchTab('supplies')" id="nav-supplies" class="tab-inactive flex-1 min-w-[80px] py-3 text-sm flex flex-col items-center gap-1 transition">
+                    <i class="ph ph-shopping-bag text-xl"></i> ציוד
+                </button>
+                <button onclick="switchTab('log')" id="nav-log" class="tab-inactive flex-1 min-w-[80px] py-3 text-sm flex flex-col items-center gap-1 transition">
+                    <i class="ph ph-clipboard-text text-xl"></i> יומן
+                </button>
+                <button onclick="switchTab('ai')" id="nav-ai" class="tab-inactive flex-1 min-w-[80px] py-3 text-sm flex flex-col items-center gap-1 transition relative">
+                    <span class="absolute top-1 left-1/2 ml-2 w-2 h-2 bg-blue-500 rounded-full animate-pulse"></span>
+                    <i class="ph ph-robot text-xl"></i> AI
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="main-content" class="flex-grow max-w-3xl mx-auto w-full p-4 space-y-6">
+        
+        <!-- === TAB 1: מדריך למטפל (Guide) === -->
+        <div id="view-guide" class="fade-in space-y-6">
+            
+            <!-- Welcome Card -->
+            <div class="bg-gradient-to-br from-indigo-600 to-blue-700 rounded-2xl p-6 text-white shadow-xl relative overflow-hidden">
+                <i class="ph ph-heart absolute -right-6 -bottom-6 text-9xl opacity-10"></i>
+                <h2 class="text-2xl font-bold mb-3">למטפל/ת: אתם העוגן.</h2>
+                <p class="opacity-95 text-sm leading-relaxed max-w-lg">
+                    אנחנו יוצאים למסע של ריפוי עמוק. זה לא רק "להפסיק להשתמש", אלא לבנות מחדש את התאים ואת הקשר בין הבטן למוח.
+                    <br><br>
+                    <b>התפקיד שלכם:</b> למדוד מדדים, להגיש נוזלים, לוודא שהחדר שקט, והכי חשוב - <b>לא לשפוט</b>. הגוף שלו כרגע בשיפוצים.
+                </p>
+            </div>
+
+            <!-- What to Expect -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="ph ph-path"></i> מפת הדרכים: למה לצפות?</h3>
+                <div class="space-y-4">
+                    <div class="flex gap-4 p-3 bg-slate-50 rounded-xl border border-slate-100">
+                        <div class="w-10 h-10 bg-red-100 text-red-600 rounded-full flex items-center justify-center font-bold text-lg shrink-0">1</div>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-sm">ה"קראש" (ימים 1-3)</h4>
+                            <p class="text-xs text-slate-600 mt-1">
+                                המטופל יהיה תשוש, יישן 18+ שעות, ייתכן מצב רוח ירוד מאוד.
+                                <br><b>המטרה:</b> מנוחה מוחלטת. לא להעיר בכוח (אלא לתרופות/מים).
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex gap-4 p-3 bg-slate-50 rounded-xl border border-slate-100">
+                        <div class="w-10 h-10 bg-green-100 text-green-600 rounded-full flex items-center justify-center font-bold text-lg shrink-0">2</div>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-sm">ההתעוררות (ימים 4-10)</h4>
+                            <p class="text-xs text-slate-600 mt-1">
+                                המוח "נדלק". כאן יופיעו כאבי בטן (מעי עצל) וכמיהה (Cravings).
+                                <br><b>המטרה:</b> תחילת עירויי NAD+, תנועה קלה ושיקום המעי עם Resolor.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Room Prep Checklist -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="ph ph-house-line"></i> סידור החדר ("The Recovery Zone")</h3>
+                <ul class="space-y-3">
+                    <li class="flex items-start gap-3">
+                        <input type="checkbox" class="mt-1 w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                        <span class="text-sm text-slate-600"><b>החשכה:</b> וילונות אטומים (Blackout). רגישות גבוהה לאור בזמן NAD.</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <input type="checkbox" class="mt-1 w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                        <span class="text-sm text-slate-600"><b>בטיחות:</b> הרחקת חפצים חדים, נעילת תרופות ומפתחות רכב.</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <input type="checkbox" class="mt-1 w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                        <span class="text-sm text-slate-600"><b>נוחות:</b> כריות רבות לתמיכה, שמיכה נעימה (צפויים גלי קור/חום).</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <input type="checkbox" class="mt-1 w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                        <span class="text-sm text-slate-600"><b>עמדת מטפל:</b> מד דופק, מד חמצן, בקבוקי מים, כיסא נוח ליד המיטה.</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Quick Link to Supplies -->
+            <div onclick="switchTab('supplies')" class="bg-emerald-50 border border-emerald-100 p-4 rounded-xl flex items-center justify-between cursor-pointer hover:bg-emerald-100 transition">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-emerald-200 text-emerald-700 rounded-full flex items-center justify-center text-xl"><i class="ph ph-carrot"></i></div>
+                    <div>
+                        <div class="font-bold text-slate-800 text-sm">הכנת המקרר והמזווה</div>
+                        <div class="text-xs text-slate-500">לחץ לרשימת הקניות (מרק עצמות, יוגורט...)</div>
+                    </div>
+                </div>
+                <i class="ph ph-caret-right text-slate-400"></i>
+            </div>
+
+            <!-- Medical Protocol (Collapsed/Bottom) -->
+            <div class="border-t border-slate-200 pt-6">
+                <h3 class="font-bold text-slate-500 text-xs uppercase tracking-wider mb-3">בסיס מדעי ורפואי</h3>
+                <div class="text-xs text-slate-500 space-y-2 leading-relaxed">
+                    <p><b>NAD+:</b> אנרגיה לתאים. לא ניתן בימים 1-3 כדי לא להעמיס על המערכת.</p>
+                    <p><b>Resolor (Prucalopride):</b> מפעיל את המעי. ניתן מהיום הראשון למניעת חסימת מעיים.</p>
+                    <p><b>BPC-157:</b> פפטיד לשיקום דופן המעי (Gut Lining) ואיחוי נזקים.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- === TAB 2: לוח זמנים (Schedule) === -->
+        <div id="view-schedule" class="hidden fade-in space-y-6">
+            <div class="flex bg-slate-100 p-1 rounded-xl">
+                <button onclick="setPhase('acute')" id="btn-phase-acute" class="flex-1 py-2 text-sm font-bold rounded-lg bg-white text-blue-700 shadow-sm transition">ימים 1-3 (מנוחה)</button>
+                <button onclick="setPhase('restore')" id="btn-phase-restore" class="flex-1 py-2 text-sm font-bold rounded-lg text-slate-500 hover:text-slate-700 transition">ימים 4-10 (NAD+)</button>
+            </div>
+
+            <div id="phase-desc" class="bg-blue-50 border-r-4 border-blue-500 p-4 rounded-lg text-sm text-blue-900"></div>
+
+            <div id="timeline-container" class="space-y-4 relative before:absolute before:inset-0 before:mr-4 before:w-0.5 before:bg-slate-200 before:z-0"></div>
+        </div>
+
+        <!-- === TAB 3: רכש וציוד (Supplies) === -->
+        <div id="view-supplies" class="hidden fade-in space-y-6">
+            <!-- AI Chef -->
+            <div class="bg-gradient-to-r from-emerald-50 to-teal-50 p-6 rounded-2xl border border-emerald-100 relative overflow-hidden">
+                <div class="absolute top-0 left-0 bg-emerald-100 text-emerald-700 px-3 py-1 rounded-br-lg text-[10px] font-bold">AI FEATURE</div>
+                <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2 mb-2"><i class="ph ph-cooking-pot"></i> שף משקם (AI)</h2>
+                <p class="text-xs text-slate-600 mb-4">ה-AI יבנה תפריט יומי המותאם בדיוק למצב הבטן ולשלב הגמילה.</p>
+                <button onclick="generateMenu()" class="w-full bg-emerald-600 text-white py-2 rounded-lg font-bold shadow hover:bg-emerald-700 transition flex justify-center items-center gap-2">
+                    <i class="ph ph-magic-wand"></i> צור תפריט להיום
+                </button>
+                <div id="menu-result" class="hidden mt-4 bg-white/90 p-4 rounded-xl text-sm text-slate-700 border border-emerald-100 max-h-60 overflow-y-auto"></div>
+            </div>
+
+            <!-- Grocery List -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="ph ph-shopping-cart"></i> רשימת מכולת (חובה)</h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <a href="https://www.shufersal.co.il/online/he/search?q=עצמות%20בקר" target="_blank" class="flex flex-col items-center p-4 bg-slate-50 border border-slate-200 rounded-xl hover:border-green-400 transition text-center group">
+                        <span class="text-3xl mb-2 group-hover:scale-110 transition">🦴</span>
+                        <span class="font-bold text-slate-700 text-sm">עצמות למרק</span>
+                        <span class="text-[10px] text-slate-400">חובה לשיקום</span>
+                    </a>
+                    <a href="https://www.shufersal.co.il/online/he/search?q=יוגורט%20ביו" target="_blank" class="flex flex-col items-center p-4 bg-slate-50 border border-slate-200 rounded-xl hover:border-green-400 transition text-center group">
+                        <span class="text-3xl mb-2 group-hover:scale-110 transition">🥣</span>
+                        <span class="font-bold text-slate-700 text-sm">יוגורט ביו</span>
+                        <span class="text-[10px] text-slate-400">פרוביוטיקה</span>
+                    </a>
+                    <div class="flex flex-col items-center p-4 bg-slate-50 border border-slate-200 rounded-xl text-center">
+                        <span class="text-3xl mb-2">🍌</span>
+                        <span class="font-bold text-slate-700 text-sm">בננות</span>
+                        <span class="text-[10px] text-slate-400">אשלגן ואנרגיה זמינה</span>
+                    </div>
+                    <div class="flex flex-col items-center p-4 bg-slate-50 border border-slate-200 rounded-xl text-center">
+                        <span class="text-3xl mb-2">💧</span>
+                        <span class="font-bold text-slate-700 text-sm">מים מינרלים</span>
+                        <span class="text-[10px] text-slate-400">מינימום 3 ליטר ביום</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Meds -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="ph ph-pill"></i> תרופות ותוספים</h3>
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center p-3 bg-slate-50 rounded-lg">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center text-xs font-bold">Rx</div>
+                            <div>
+                                <div class="font-bold text-sm">Resolor</div>
+                                <div class="text-[10px] text-slate-500">2mg בבוקר (מרשם רופא)</div>
+                            </div>
+                        </div>
+                        <a href="https://shop.super-pharm.co.il/search?q=resolor" target="_blank" class="text-xs font-bold text-blue-600 bg-white border border-blue-200 px-3 py-1 rounded-full">מלאי</a>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-slate-50 rounded-lg">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 bg-purple-100 text-purple-600 rounded-lg flex items-center justify-center text-xs font-bold">Mg</div>
+                            <div>
+                                <div class="font-bold text-sm">Magnesium Glycinate</div>
+                                <div class="text-[10px] text-slate-500">400mg לפני השינה</div>
+                            </div>
+                        </div>
+                        <a href="https://il.iherb.com/c/magnesium-glycinate" target="_blank" class="text-xs font-bold text-green-600 bg-white border border-green-200 px-3 py-1 rounded-full">iHerb</a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Provider Link -->
+            <div class="bg-blue-50 border border-blue-200 p-4 rounded-xl flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-blue-900 text-sm">IVHome - שירותי רפואה</h3>
+                    <p class="text-xs text-blue-700">תיאום אחות לטיפולי NAD+</p>
+                </div>
+                <a href="#" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-bold shadow hover:bg-blue-700 transition">חייג</a>
+            </div>
+        </div>
+
+        <!-- === TAB 4: יומן (Log) === -->
+        <div id="view-log" class="hidden fade-in space-y-6">
+            <!-- Entry Form -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                <h3 class="font-bold text-slate-800 mb-4">📝 דיווח מצב יומי</h3>
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="text-xs font-bold text-slate-500 mb-1 block">מים (ליטר)</label>
+                        <input type="number" id="log-water" step="0.5" class="w-full p-3 bg-slate-50 border-0 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-500 mb-1 block">יציאות (Bowel)</label>
+                        <select id="log-bm" class="w-full p-3 bg-slate-50 border-0 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="none">⛔ אין (עצירות)</option>
+                            <option value="hard">🪨 קשה / מעט</option>
+                            <option value="normal">✅ תקין</option>
+                            <option value="diarrhea">🌊 שלשול</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="text-xs font-bold text-slate-500 mb-1 block">הערות / תחושות</label>
+                    <input type="text" id="log-notes" class="w-full p-3 bg-slate-50 border-0 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" placeholder="למשל: בחילה קלה, ישנתי טוב...">
+                </div>
+                <button onclick="saveLog()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold shadow-lg shadow-blue-100 hover:bg-blue-700 transition">שמור דיווח</button>
+            </div>
+
+            <!-- AI Analytics -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-slate-800">📊 ניתוח ומגמות</h3>
+                    <button onclick="analyzeLogs()" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-full font-bold border border-indigo-100 flex items-center gap-1 hover:bg-indigo-100">
+                        <i class="ph ph-chart-polar"></i> נתח נתונים
+                    </button>
+                </div>
+                <div class="h-48 w-full">
+                    <canvas id="hydrationChart"></canvas>
+                </div>
+                <div id="log-analysis" class="hidden mt-4 bg-indigo-50 p-4 rounded-xl text-sm text-indigo-900 leading-relaxed border border-indigo-100"></div>
+            </div>
+
+            <!-- History -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                <table class="w-full text-sm text-right">
+                    <thead class="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
+                        <tr>
+                            <th class="p-4">תאריך</th>
+                            <th class="p-4">מים</th>
+                            <th class="p-4">מצב</th>
+                        </tr>
+                    </thead>
+                    <tbody id="log-table-body" class="divide-y divide-slate-100"></tbody>
+                </table>
+                <div id="empty-log" class="p-8 text-center text-slate-400 text-sm">עדיין לא הוזנו נתונים.</div>
+            </div>
+        </div>
+
+        <!-- === TAB 5: AI Coach === -->
+        <div id="view-ai" class="hidden flex flex-col h-[75vh] bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden fade-in">
+            <div id="chat-container" class="flex-grow overflow-y-auto p-4 space-y-4 bg-slate-50">
+                <div class="flex gap-3">
+                    <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-lg shadow-sm flex-shrink-0"><i class="ph ph-robot"></i></div>
+                    <div class="bg-white p-4 rounded-2xl rounded-tr-none text-sm text-slate-700 shadow-sm border border-slate-100 max-w-[85%]">
+                        שלום. אני ה-AI המלווה שלך לשיקום.<br>
+                        הפרוטוקול: <b>Resolor מיום 1, NAD+ מיום 4</b>.<br><br>
+                        איך המטופל מרגיש ברגע זה?
+                    </div>
+                </div>
+            </div>
+            <div class="p-3 bg-white border-t border-slate-100 flex gap-2">
+                <input type="text" id="chat-input" class="flex-grow p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 transition" placeholder="כתוב כאן...">
+                <button onclick="sendMessage()" class="bg-blue-600 text-white p-3 rounded-xl hover:bg-blue-700 transition shadow-lg shadow-blue-100">
+                    <i class="ph ph-paper-plane-right text-xl"></i>
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="fixed inset-0 bg-black/40 z-[100] hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl animate-fade-in">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-slate-800">הגדרות מערכת</h3>
+                <button onclick="toggleSettings()" class="text-slate-400 hover:text-slate-600"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">Gemini API Key</label>
+                    <input type="password" id="api-key-input" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="sk-...">
+                    <p class="text-[10px] text-slate-400 mt-1">המפתח נשמר בדפדפן שלך בלבד (LocalStorage).</p>
+                </div>
+                <button onclick="saveApiKey()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold text-sm shadow-lg shadow-blue-200 hover:bg-blue-700 transition">שמור וסגור</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA & STATE ---
+        const scheduleData = {
+            acute: {
+                title: "שלב 1: הקריסה (ימים 1-3)",
+                desc: "ימים ללא עירוי NAD+. דגש על שינה, הידרציה, והפעלת מעי.",
+                events: [
+                    { time: "08:00", title: "בדיקת מדדים + תרופות", desc: "דופק, לחץ דם. נטילת Resolor 2mg על קיבה ריקה (קריטי).", type: "meds", items: [{name: "Resolor", dose: "2mg"}] },
+                    { time: "08:30", title: "ארוחת בוקר קלה", desc: "יוגורט ביו + BPC-157 (בבליעה).", type: "food", items: [{name: "יוגורט", dose: "גביע"}, {name: "BPC-157", dose: "500mcg"}] },
+                    { time: "10:00", title: "מנוחה עמוקה (Deep Rest)", desc: "זמן לשינה. הגוף מנקה רעלים באופן טבעי. לא להפריע למטופל לישון.", type: "rest" },
+                    { time: "12:00", title: "הידרציה", desc: "הערה לשתיית מים/מי קוקוס למניעת התייבשות משינה ארוכה.", type: "food" },
+                    { time: "14:00", title: "ארוחת צהריים משקמת", desc: "מרק עצמות חם (Bone Broth) - עשיר בגלוטמין.", type: "food", items: [{name: "מרק עצמות", dose: "300ml"}] },
+                    { time: "19:00", title: "בדיקת מדדים + ערב", desc: "ביצה רכה / דייסה. בדיקת חום גוף.", type: "food" },
+                    { time: "21:00", title: "תוספי לילה", desc: "מגנזיום גליצינאט להרפיית שרירים.", type: "meds", items: [{name: "Magnesium", dose: "400mg"}] },
+                    { time: "22:00", title: "שינה", desc: "כיבוי אורות מלא.", type: "action" }
+                ]
+            },
+            restore: {
+                title: "שלב 2: ההתעוררות (ימים 4-10)",
+                desc: "תחילת טיפול ב-NAD+ לשיקום המוח. חזרה לפעילות.",
+                events: [
+                    { time: "08:00", title: "Resolor + BPC-157", desc: "המשך טיפול במעי.", type: "meds" },
+                    { time: "09:00", title: "פעילות מתונה", desc: "מתיחות והליכה קצרה.", type: "action" },
+                    { time: "10:00", title: "NAD+ IV Infusion", desc: "תחילת סדרת עירויים. טפטוף איטי (שעתיים לפחות).", type: "iv" },
+                    { time: "13:00", title: "ארוחת צהריים מלאה", desc: "חלבון (עוף/דג) + ירקות מבושלים.", type: "food" },
+                    { time: "16:00", title: "טיפול רגשי / AI", desc: "שיחה עם ה-AI, תרגול נשימות.", type: "action" },
+                    { time: "20:00", title: "ארוחת ערב", desc: "מרק עצמות או ירקות מאודים.", type: "food" }
+                ]
+            }
+        };
+
+        let logs = JSON.parse(localStorage.getItem('neuroGutLog') || '[]');
+        let chartInstance = null;
+        let currentPhase = 'acute';
+
+        // --- CORE FUNCTIONS ---
+
+        function switchTab(tabId) {
+            // Hide all views
+            ['guide', 'schedule', 'supplies', 'log', 'ai'].forEach(id => {
+                document.getElementById('view-' + id).classList.add('hidden');
+                document.getElementById('nav-' + id).className = 'tab-inactive flex-1 min-w-[80px] py-3 text-sm flex flex-col items-center gap-1 transition';
+            });
+            
+            // Show active
+            document.getElementById('view-' + tabId).classList.remove('hidden');
+            document.getElementById('nav-' + tabId).className = 'tab-active flex-1 min-w-[80px] py-3 text-sm flex flex-col items-center gap-1 transition';
+
+            if(tabId === 'log') updateChart();
+            if(tabId === 'ai') scrollToBottom();
+        }
+
+        function setPhase(phase) {
+            currentPhase = phase;
+            const data = scheduleData[phase];
+            
+            document.getElementById('btn-phase-acute').className = phase === 'acute' ? 
+                "flex-1 py-2 text-sm font-bold rounded-lg bg-white text-blue-700 shadow-sm transition" : 
+                "flex-1 py-2 text-sm font-bold rounded-lg text-slate-500 hover:text-slate-700 transition";
+                
+            document.getElementById('btn-phase-restore').className = phase === 'restore' ? 
+                "flex-1 py-2 text-sm font-bold rounded-lg bg-white text-blue-700 shadow-sm transition" : 
+                "flex-1 py-2 text-sm font-bold rounded-lg text-slate-500 hover:text-slate-700 transition";
+
+            document.getElementById('phase-desc').innerHTML = `<h3 class="font-bold mb-1">${data.title}</h3><p>${data.desc}</p>`;
+
+            const container = document.getElementById('timeline-container');
+            container.innerHTML = '';
+            
+            data.events.forEach(ev => {
+                let itemsHtml = '';
+                if(ev.items) {
+                    itemsHtml = `<div class="flex flex-wrap gap-2 mt-3">` + 
+                        ev.items.map(i => `<span class="bg-slate-100 text-slate-600 px-2 py-1 rounded text-[10px] font-bold border border-slate-200">${i.name} | ${i.dose}</span>`).join('') +
+                        `</div>`;
+                }
+
+                container.insertAdjacentHTML('beforeend', `
+                    <div class="relative pl-0 pr-8">
+                        <div class="absolute -right-1.5 top-3 z-10 w-3 h-3 rounded-full bg-white border-2 border-slate-300"></div>
+                        <span class="absolute -right-16 top-2 text-xs font-bold text-slate-400 w-12 text-left font-mono">${ev.time}</span>
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 card-${ev.type} border-r-4">
+                            <h4 class="font-bold text-slate-800 text-sm mb-1">${ev.title}</h4>
+                            <p class="text-xs text-slate-500 leading-relaxed">${ev.desc}</p>
+                            ${itemsHtml}
+                        </div>
+                    </div>
+                `);
+            });
+        }
+
+        // --- LOGIC: LOGS ---
+        function saveLog() {
+            const water = document.getElementById('log-water').value;
+            const bm = document.getElementById('log-bm').value;
+            const notes = document.getElementById('log-notes').value;
+
+            if(!water) return alert('נא להזין כמות מים');
+
+            const entry = {
+                id: Date.now(),
+                timestamp: Date.now(),
+                water: parseFloat(water),
+                bm,
+                notes,
+                dateStr: new Date().toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'})
+            };
+
+            logs.push(entry);
+            localStorage.setItem('neuroGutLog', JSON.stringify(logs));
+            
+            document.getElementById('log-water').value = '';
+            document.getElementById('log-notes').value = '';
+            
+            renderTable();
+            updateChart();
+            alert('הדיווח נשמר בהצלחה');
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('log-table-body');
+            tbody.innerHTML = '';
+            
+            if(logs.length === 0) {
+                document.getElementById('empty-log').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('empty-log').classList.add('hidden');
+
+            const bmMap = { 'none': '⛔ עצירות', 'hard': '🪨 קשה', 'normal': '✅ תקין', 'diarrhea': '🌊 שלשול' };
+
+            logs.slice().reverse().forEach(log => {
+                tbody.insertAdjacentHTML('beforeend', `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="p-4 text-slate-500">${log.dateStr}</td>
+                        <td class="p-4 font-bold text-blue-600">${log.water} ל'</td>
+                        <td class="p-4 text-slate-700">${bmMap[log.bm]}</td>
+                    </tr>
+                `);
+            });
+        }
+
+        function updateChart() {
+            const ctx = document.getElementById('hydrationChart');
+            if(!ctx) return;
+
+            const recentLogs = logs.slice(-7);
+            const labels = recentLogs.map(l => l.dateStr);
+            const data = recentLogs.map(l => l.water);
+
+            if(chartInstance) chartInstance.destroy();
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'מים (ליטר)',
+                        data: data,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#2563eb',
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { 
+                        y: { beginAtZero: true, grid: { display: false } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // --- LOGIC: AI ---
+        function toggleSettings() {
+            const modal = document.getElementById('settings-modal');
+            modal.classList.toggle('hidden');
+            const key = localStorage.getItem('gemini_api_key');
+            if(key) document.getElementById('api-key-input').value = key;
+        }
+
+        function saveApiKey() {
+            const key = document.getElementById('api-key-input').value.trim();
+            if(key) {
+                localStorage.setItem('gemini_api_key', key);
+                toggleSettings();
+                alert('המפתח נשמר!');
+            }
+        }
+
+        async function callGemini(prompt) {
+            const key = localStorage.getItem('gemini_api_key');
+            if(!key) {
+                alert('חסר מפתח API. נא להגדיר בהגדרות.');
+                toggleSettings();
+                return null;
+            }
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${key}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+                const data = await response.json();
+                return data.candidates?.[0]?.content?.parts?.[0]?.text || "שגיאה בתשובה.";
+            } catch (e) {
+                return "שגיאת תקשורת.";
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const container = document.getElementById('chat-container');
+            const text = input.value.trim();
+            if(!text) return;
+
+            // User Message
+            container.insertAdjacentHTML('beforeend', `
+                <div class="flex gap-3 flex-row-reverse animate-fade-in">
+                    <div class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-xs flex-shrink-0">👤</div>
+                    <div class="bg-blue-600 text-white p-3 rounded-2xl rounded-tl-none text-sm max-w-[85%] shadow-md">
+                        ${text}
+                    </div>
+                </div>
+            `);
+            input.value = '';
+            scrollToBottom();
+
+            // Loading
+            const loadingId = 'loading-' + Date.now();
+            container.insertAdjacentHTML('beforeend', `
+                <div id="${loadingId}" class="flex gap-3 animate-fade-in">
+                    <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs flex-shrink-0"><i class="ph ph-robot"></i></div>
+                    <div class="bg-white p-3 rounded-2xl rounded-tr-none text-sm text-slate-500 shadow-sm border border-slate-100">
+                        <span class="loader"></span> מקליד...
+                    </div>
+                </div>
+            `);
+            scrollToBottom();
+
+            // API Call
+            const systemPrompt = `Act as a Clinical Rehab Expert. 
+            Protocol: Resolor (Prucalopride 2mg) from Day 1. NAD+ IV starts Day 4. BPC-157 Daily.
+            Condition: Post-Acute Withdrawal (Stimulants).
+            Focus: Gut-Brain Axis, hydration, safety.
+            User input: "${text}".
+            Answer in Hebrew. Concise, professional, empathetic.`;
+
+            const reply = await callGemini(systemPrompt);
+            
+            document.getElementById(loadingId).remove();
+            
+            if(reply) {
+                container.insertAdjacentHTML('beforeend', `
+                    <div class="flex gap-3 animate-fade-in">
+                        <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs flex-shrink-0 shadow-sm"><i class="ph ph-robot"></i></div>
+                        <div class="bg-white p-3 rounded-2xl rounded-tr-none text-sm text-slate-700 shadow-sm border border-slate-100 max-w-[90%] prose prose-sm">
+                            ${marked.parse(reply)}
+                        </div>
+                    </div>
+                `);
+                scrollToBottom();
+            }
+        }
+
+        async function generateMenu() {
+            const div = document.getElementById('menu-result');
+            div.classList.remove('hidden');
+            
+            const logs = JSON.parse(localStorage.getItem('neuroGutLog') || '[]');
+            const lastLog = logs[logs.length - 1];
+            
+            let stomachCondition = 'Normal (No specific issues)'; 
+            let conditionHebrew = 'תקין / ללא דיווח';
+
+            if (lastLog) {
+                if (lastLog.bm === 'none') {
+                    stomachCondition = 'Constipation (Needs motility & hydration)';
+                    conditionHebrew = 'עצירות (זוהתה ביומן)';
+                } else if (lastLog.bm === 'diarrhea') {
+                    stomachCondition = 'Diarrhea (Needs binding foods like Rice/Bananas)';
+                    conditionHebrew = 'שלשול (זוהה ביומן)';
+                } else if (lastLog.bm === 'hard') {
+                    stomachCondition = 'Hard Stool (Needs Magnesium & Fats)';
+                    conditionHebrew = 'יציאות קשות';
+                }
+            }
+
+            div.innerHTML = `
+                <div class="mb-3 p-2 bg-blue-50 text-blue-800 rounded text-xs border border-blue-100">
+                    <span class="font-bold">🔍 ניתוח נתונים:</span> בונה תפריט עבור <u>${scheduleData[currentPhase].title}</u> בהתחשב ב: <u>${conditionHebrew}</u>.
+                </div>
+                <div class="flex items-center gap-2 text-slate-500"><span class="loader"></span> השף מרכיב תפריט...</div>
+            `;
+            
+            const prompt = `
+                Act as a specialized 'NeuroGut Recovery Chef'. 
+                Create a 1-day meal plan (Breakfast, Lunch, Snack, Dinner).
+                
+                PATIENT CONTEXT:
+                - Rehab Phase: ${currentPhase} (Acute=Rest/Light, Restore=Active/Protein).
+                - Stomach Condition from Log: ${stomachCondition}.
+                
+                REQUIREMENTS:
+                1. Focus on Gut Repair (Bone broth, probiotics).
+                2. Adapt specifically to the Stomach Condition (e.g., if Constipation -> add prunes/magnesium/fiber. If Diarrhea -> BRAT diet/white rice).
+                3. Language: Hebrew.
+                4. Structure: Use emojis. Brief explanation of WHY specific foods were chosen at the top.
+            `;
+
+            const result = await callGemini(prompt);
+            
+            if(result) {
+                div.innerHTML = `
+                    <div class="mb-3 p-2 bg-blue-50 text-blue-800 rounded text-xs border border-blue-100">
+                        <span class="font-bold">🔍 ניתוח נתונים:</span> הותאם עבור <u>${scheduleData[currentPhase].title}</u> בהתחשב ב: <u>${conditionHebrew}</u>.
+                    </div>
+                    <div class="prose prose-sm text-slate-700">
+                        ${marked.parse(result)}
+                    </div>
+                `;
+            }
+        }
+
+        async function analyzeLogs() {
+            const div = document.getElementById('log-analysis');
+            div.classList.remove('hidden');
+            div.innerHTML = '<div class="flex items-center gap-2"><span class="loader"></span> מנתח נתונים...</div>';
+            
+            if(logs.length < 3) {
+                div.innerHTML = 'נא להזין לפחות 3 רשומות לניתוח.';
+                return;
+            }
+
+            const dataStr = JSON.stringify(logs.slice(-5));
+            const prompt = `Analyze these logs: ${dataStr}. Look for dehydration/constipation. Hebrew. Short summary.`;
+            const result = await callGemini(prompt);
+            
+            if(result) div.innerHTML = marked.parse(result);
+        }
+
+        function scrollToBottom() {
+            const c = document.getElementById('chat-container');
+            c.scrollTop = c.scrollHeight;
+        }
+
+        function showEmergency() {
+            alert("🚨 דגלים אדומים - למיון מיד:\n\n1. חום גוף מעל 39 מעלות.\n2. הקאות בצבע קפה/שחור.\n3. עצירה מוחלטת: אין יציאות מעל 3 ימים.\n4. כאב בטן חריף שלא עובר.");
+        }
+
+        document.getElementById('chat-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // Init
+        setPhase('acute');
+        renderTable();
+        switchTab('guide'); // Set Guide as default!
+
+    </script>
+</body>
+</html>
+
